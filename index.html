@@ -767,7 +767,7 @@ a.tool{text-decoration:none;display:inline-block}
         <button type="button" class="pf-b" id="allbtn" style="text-transform:uppercase">Mostra tutti e 50</button>
       </div>
     </div>
-    <p class="secp">I titoli col voto stampa pi&ugrave; alto di sempre, su qualsiasi console.</p>
+    <p class="secp">I giochi pi&ugrave; apprezzati di sempre da stampa e giocatori, su qualsiasi console.</p>
     <div id="allbody"></div>
   </section>
 
@@ -852,6 +852,8 @@ var EN={
 "Settimana":"Week","Mese":"Month","Anno":"Year","ogni console":"every console",
 "Mostra tutti e 50":"Show all 50",
 "I titoli col voto stampa più alto di sempre, su qualsiasi console.":"The highest press-rated games of all time, on any console.",
+"I giochi più apprezzati di sempre da stampa e giocatori, su qualsiasi console.":"The best-loved games of all time by press and players, on any console.",
+"VOTI":"VOTES",
 "SEGNALATI":"RISING","extra-calendario":"off-calendar","Finestra":"Window","Finestra di crescita":"Growth window",
 "7 gg":"7 d","14 gg":"14 d",
 "Giochi usciti negli ultimi quattro mesi che si stanno facendo notare: è il posto dove un titolo sconosciuto viene a galla. Contano solo i movimenti netti e ancora in corso, non il picco dei giorni del lancio, quindi certe settimane i titoli saranno pochi.":"Games released in the last four months that are getting noticed: this is where an unknown title surfaces. Only clear, ongoing movements count, not the spike of launch days, so some weeks there will be few titles.",
@@ -1615,7 +1617,7 @@ function renderAllTime(){
       '<span class="rtx"><b>'+esc(g.t)+'</b>'+
       '<span class="rmeta">'+g.year+' · '+esc(g.platName)+'</span>'+
       (gen?'<span class="genres">'+gen+'</span>':'')+'</span>'+
-      '<span class="sbox '+cls+'"><i>'+g.score+'</i><em>'+(g.scoreN?g.scoreN+" "+T("REC"):T("STAMPA"))+'</em></span>'+
+      '<span class="sbox '+cls+'"><i>'+g.score+'</i><em>'+(g.scoreN?g.scoreN+" "+T("VOTI"):T("STAMPA"))+'</em></span>'+
       '</a>';
   }).join("")+'</div>';
 }

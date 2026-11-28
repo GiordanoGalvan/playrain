@@ -470,42 +470,48 @@ async function main() {
   }
 
   /* ---------- i 50 di sempre, su qualsiasi console ----------
-     Nessun filtro di piattaforma: restringerla alle tre del sito taglierebbe
+     Nessun filtro di piattaforma: restringerla alle quattro del sito taglierebbe
      meta' dei classici. game_type = 0 tiene fuori DLC, espansioni, port e
      riedizioni, che altrimenti occupano la classifica con doppioni dello stesso
-     gioco. Era `category`, campo che IGDB ha dismesso: non da' errore,
-     restituisce zero righe.
+     gioco.
 
-     La soglia di recensioni era a 40, e corrisponde a un solo gioco in tutto
-     IGDB: la classifica usciva vuota. A 10 i candidati sono circa 740, un bacino
-     vero. Ma a quel punto ordinare per media premierebbe chi ha pochi voti
-     fortunati, cosi' l'ordine usa una media bayesiana: la media del titolo
-     tirata verso quella generale con un peso pari a PRIOR recensioni. Chi ne ha
-     poche deve essere molto piu' alto della media per salire, chi ne ha tante
-     resta dov'e'. Il voto mostrato resta quello vero, non il corretto: serve a
-     ordinare, non a essere letto. */
-  const CAND_MIN = 10;
-  const PRIOR = 25;
+     Voto complessivo di IGDB (total_rating: stampa + giocatori). Fino a novembre
+     2026 si usava solo la stampa, ma IGDB raccoglie pochissime recensioni per i
+     giochi recenti (Hades II 4, Kingdom Come II 4, Death Stranding 2 6) e non ne
+     aggiunge: nessun titolo nuovo arrivava alla soglia e la lista era ferma da
+     settimane al 2023. I voti dei giocatori invece continuano ad arrivare.
+
+     Candidati: almeno CAND_MIN voti e usciti da almeno USCITO_DA giorni, cosi' un
+     gioco appena uscito non entra sull'onda dell'entusiasmo dei primi giorni.
+     Ordine a media bayesiana: la media del titolo tirata verso quella generale
+     con un peso di PRIOR voti, cosi' chi ha pochi voti fortunati non scavalca i
+     classici con migliaia di voti. Il voto mostrato resta quello vero. Taratura
+     provata il 29/11/2026 su IGDB (ramo prova-classifica). */
+  const CAND_MIN = 100;
+  const PRIOR = 50;
+  const USCITO_DA = 120;
+  const limiteUscita = Math.floor(Date.now() / 1000) - USCITO_DA * 86400;
   const candidati = [];
-  for (let offset = 0; offset < 2000; offset += 500) {
+  for (let offset = 0; offset < 5000; offset += 500) {
     const page = await igdb(tok, "games",
-      `fields name,aggregated_rating,aggregated_rating_count,first_release_date,genres.name,platforms.name,cover.image_id,themes;
-       where aggregated_rating_count >= ${CAND_MIN} & aggregated_rating != null & game_type = 0 & version_parent = null;
-       sort aggregated_rating desc; limit 500; offset ${offset};`);
+      `fields name,total_rating,total_rating_count,first_release_date,genres.name,platforms.name,cover.image_id,themes;
+       where total_rating_count >= ${CAND_MIN} & total_rating != null & game_type = 0 & version_parent = null
+         & first_release_date != null & first_release_date < ${limiteUscita};
+       sort total_rating desc; limit 500; offset ${offset};`);
     candidati.push(...page.filter((g) => !escluso(g, temiEsclusi)));
     if (page.length < 500) break;
   }
-  const mediaGen = candidati.reduce((a, g) => a + g.aggregated_rating, 0) / (candidati.length || 1);
+  const mediaGen = candidati.reduce((a, g) => a + g.total_rating, 0) / (candidati.length || 1);
   const bayes = (g) => {
-    const n = g.aggregated_rating_count;
-    return (n * g.aggregated_rating + PRIOR * mediaGen) / (n + PRIOR);
+    const n = g.total_rating_count;
+    return (n * g.total_rating + PRIOR * mediaGen) / (n + PRIOR);
   };
   const diSempre = [...candidati].sort((a, b) => bayes(b) - bayes(a)).slice(0, 50);
   const allTime = diSempre.map((g) => ({
     t: g.name,
     cov: g.cover?.image_id || null,
-    score: Math.round(g.aggregated_rating),
-    scoreN: g.aggregated_rating_count,
+    score: Math.round(g.total_rating),
+    scoreN: g.total_rating_count,
     /* IGDB scrive "PC (Microsoft Windows)", "Super Nintendo Entertainment System
        (SNES)" e simili: la parte fra parentesi e' una precisazione che in una riga
        di classifica occupa spazio senza aggiungere niente. */
@@ -557,7 +563,7 @@ async function main() {
     generated: OGGI,
     source: "IGDB",
     allTime,
-    allTimeSource: "IGDB, media stampa, minimo 10 recensioni, ordine a media bayesiana",
+    allTimeSource: "IGDB, voto complessivo (stampa + giocatori), minimo 100 voti, uscito da almeno 4 mesi, ordine a media bayesiana",
     games: giochi.map((g) => {
       const o = { igdb: g.igdb, t: g.t, plat: g.plat, hype: g.hype, links: g.links };
       if (g.cov) o.cov = g.cov;
