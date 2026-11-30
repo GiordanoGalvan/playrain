@@ -1200,7 +1200,7 @@ function buildGames(rows){
     var key=o.igdb!=null?String(o.igdb):o.t;
     return{id:"g"+i,igdb:o.igdb||null,t:o.t,date:o.date||null,vague:o.vague||null,plat:pl,
       key:fold(o.t),hype:o.hype||0,cov:o.cov||null,was:o.was||null,links:o.links&&o.links.length?o.links:linksFor(o.t,pl),
-      genres:o.genres||null,score:o.score||null,scoreN:o.scoreN||0,scoreU:o.scoreU||0,rk:o.rk||null,scoreKind:o.scoreKind||"stampa",
+      genres:o.genres||null,score:o.score||null,scoreN:o.scoreN||0,scoreU:o.scoreU||0,rk:o.rk||null,rp:!!o.rp,scoreKind:o.scoreKind||"stampa",
       aaa:(o.hype||0)>=80};
   });
   BYID={};GAMES.forEach(function(g){if(g.igdb)BYID[g.igdb]=g;});
@@ -1561,7 +1561,9 @@ function etichettaVoto(g){
 function renderBest(){
   var P=state.best,da=addD(TODAY,-P),body=document.getElementById("bestbody");
   var lista=GAMES.filter(function(g){
-    return g.score&&g.date&&g.date<=TODAY&&g.date>da&&visible(g);
+    /* rp: port, edizioni ampliate e simili (vedi sync.mjs): restano nel
+       calendario, ma qui contano solo le novita'. */
+    return g.score&&!g.rp&&g.date&&g.date<=TODAY&&g.date>da&&visible(g);
   /* rk = voto tirato verso la media in base a quanti voti ha (vedi sync.mjs):
      un 98 con tre voti non scavalca un 95 con centinaia. I dati vecchi non
      l'hanno: si ripiega sul voto. */

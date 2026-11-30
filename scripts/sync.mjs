@@ -259,8 +259,25 @@ const GENERE_IT = {
    gioco appena uscito entra se i voti lo meritano (era il caso di GTA VI, tenuto
    fuori dalla vecchia regola dei 4 mesi). */
 const K_STAMPA = 40;
+/* Classifiche dei giochi usciti (settimana/mese/anno): contano solo le novita'.
+   Un port (Elden Ring su Switch 2), una Complete Edition o un bundle portano con
+   se' i voti del gioco originale e finirebbero primi come se fossero nuovi.
+   Restano nel calendario col loro voto, ma con rp = 1 la classifica li salta.
+   game_type IGDB: 1 DLC, 3 bundle, 5 mod, 10 edizione ampliata, 11 port,
+   12 fork, 13 pacchetto, 14 aggiornamento. */
+const TIPI_RIEDIZIONE = new Set([1, 3, 5, 10, 11, 12, 13, 14]);
+function riedizione(g) {
+  const gi = g._gioco || {};
+  if (TIPI_RIEDIZIONE.has(typeof gi.game_type === "object" ? gi.game_type?.id : gi.game_type)) return true;
+  /* Stesso gioco uscito prima altrove: la data qui e' quella di una nuova console. */
+  if (gi.first_release_date && g.date) {
+    const primo = new Date(gi.first_release_date * 1000).toISOString().slice(0, 10);
+    if (addDays(primo, 60) < g.date) return true;
+  }
+  return false;
+}
 const VOTI_MINIMI = 20;          // peso minimo: 1 recensione oppure 20 giocatori
-const PRIOR_RECENTI = 20;        // prudenza per le classifiche settimana/mese/anno
+const PRIOR_RECENTI = 80;        // prudenza per settimana/mese/anno: pari a 2 recensioni
 const MEDIA_RECENTI = 75;        // media di riferimento per quelle classifiche
 
 function pesiVoto(g) {
@@ -425,6 +442,8 @@ async function main() {
        rating = voto degli utenti IGDB: usato solo come ripiego, e dichiarato come tale. */
     "game.aggregated_rating", "game.aggregated_rating_count",
     "game.rating", "game.rating_count",
+    /* Per riconoscere le riedizioni nelle classifiche dei giochi usciti. */
+    "game.game_type", "game.first_release_date",
   ].join(",");
 
   const righe = await paginato(tok, "release_dates", campi,
@@ -482,6 +501,7 @@ async function main() {
     g.links = linkDi({ name: g.t, websites: g._siti }, g.plat, tipoSito);
     g.genres = (g._gioco?.genres || []).map((x) => GENERE_IT[x.name] || x.name).filter(Boolean);
     Object.assign(g, votoDi(g._gioco));
+    if (g.score && riedizione(g)) g.rp = 1;
     g._pop = pop.get(g.igdb);
   }
   assegnaAttesa(giochi);
@@ -501,9 +521,9 @@ async function main() {
      riedizioni, che altrimenti occupano la classifica con doppioni.
 
      Voto: stampa + giocatori col metodo descritto sopra (pesiVoto). Candidati:
-     gia' usciti, almeno 30 voti dei giocatori (taglia schede con voti stampa
-     attribuiti per errore, come un "The Witness" del 1983) e almeno 50 voti dei
-     giocatori o 5 recensioni. Ordine a media bayesiana con peso PRIOR_SEMPRE
+     gia' usciti e con almeno 100 voti dei giocatori: taglia le schede con voti
+     della stampa attribuiti per errore (un "The Witness" del 1983) e i titoli di
+     nicchia con pochi voti entusiasti. Ordine a media bayesiana con peso PRIOR_SEMPRE
      verso la media dei candidati. Taratura provata su IGDB il 30/11/2026. */
   const PRIOR_SEMPRE = 50;
   const adesso = Math.floor(Date.now() / 1000);
@@ -512,7 +532,7 @@ async function main() {
     const page = await igdb(tok, "games",
       `fields name,rating,rating_count,aggregated_rating,aggregated_rating_count,first_release_date,genres.name,platforms.name,cover.image_id,themes;
        where game_type = 0 & version_parent = null & first_release_date != null & first_release_date < ${adesso}
-         & rating_count >= 30 & (rating_count >= 50 | aggregated_rating_count >= 5);
+         & rating_count >= 100;
        sort id asc; limit 500; offset ${offset};`);
     candidati.push(...page.filter((g) => !escluso(g, temiEsclusi)));
     if (page.length < 500) break;
@@ -585,7 +605,7 @@ async function main() {
       if (g.cov) o.cov = g.cov;
       if (g.date) o.date = g.date; else o.vague = g.vague;
       if (g.genres?.length) o.genres = g.genres;
-      if (g.score) { o.score = g.score; o.scoreN = g.scoreN; o.scoreU = g.scoreU; o.scoreKind = g.scoreKind; o.rk = g.rk; }
+      if (g.score) { o.score = g.score; o.scoreN = g.scoreN; o.scoreU = g.scoreU; o.scoreKind = g.scoreKind; o.rk = g.rk; if (g.rp) o.rp = 1; }
       return o;
     }),
   };
