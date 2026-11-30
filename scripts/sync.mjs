@@ -272,7 +272,7 @@ function riedizione(g) {
   /* Stesso gioco uscito prima altrove: la data qui e' quella di una nuova console. */
   if (gi.first_release_date && g.date) {
     const primo = new Date(gi.first_release_date * 1000).toISOString().slice(0, 10);
-    if (addDays(primo, 60) < g.date) return true;
+    if (iso(addDays(primo, 60)) < g.date) return true;
   }
   return false;
 }
