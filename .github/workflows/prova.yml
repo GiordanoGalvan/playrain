@@ -17,8 +17,15 @@ jobs:
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
         run: node scripts/sync.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dati-prova
-          path: data.json
-          retention-days: 2
+      - name: Riepilogo
+        run: |
+          node -e '
+          const d=require("./data.json");const oggi=d.generated;
+          const add=(s,n)=>new Date(Date.parse(s+"T00:00:00Z")+n*864e5).toISOString().slice(0,10);
+          const et=g=>[g.scoreN?g.scoreN+" rec":"",g.scoreU?g.scoreU+" voti":""].filter(Boolean).join(" + ");
+          console.log("DI SEMPRE");d.allTime.forEach((g,i)=>console.log((i+1)+". "+g.t+" ("+g.year+") "+g.score+"  ["+et(g)+"]"));
+          for(const P of [7,30,365]){const da=add(oggi,-P);
+            const l=d.games.filter(g=>g.score&&g.date&&g.date<=oggi&&g.date>da).sort((a,b)=>(b.rk||b.score)-(a.rk||a.score));
+            console.log("\nMIGLIORI "+P+" GIORNI: "+l.length+" titoli con voto");
+            l.slice(0,15).forEach((g,i)=>console.log((i+1)+". "+g.t+" ("+g.date+") "+g.score+" rk="+g.rk+"  ["+et(g)+"]"));}
+          '
