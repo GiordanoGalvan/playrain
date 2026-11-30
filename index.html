@@ -880,7 +880,7 @@ var EN={
 "● Raccolta dati in corso — {n} titoli con storico sotto i {w} giorni":"● Collecting data — {n} titles with less than {w} days of history",
 " GG":" D","ALTRI":"MORE",
 "ultimi 7 giorni":"last 7 days","ultimi 30 giorni":"last 30 days","ultimi 12 mesi":"last 12 months",
-"Nessun titolo con voto della stampa negli {p}":"No press-scored titles in the {p}"," per il genere “{g}”":" for the genre “{g}”",
+"Nessun titolo con voto della stampa negli {p}":"No press-scored titles in the {p}","Nessun titolo con voto negli {p}":"No rated titles in the {p}"," per il genere “{g}”":" for the genre “{g}”",
 ". I voti arrivano con il giro notturno su IGDB: finché la fonte è lo snapshot, ne sono presenti pochi.":". Scores arrive with the nightly IGDB run: while the source is the snapshot, only a few are present.",
 "UTENTI":"USERS","REC":"REV","STAMPA":"PRESS",
 "Nessun titolo di genere “{g}” in questa classifica.":"No “{g}” titles in this ranking.",
@@ -1200,7 +1200,7 @@ function buildGames(rows){
     var key=o.igdb!=null?String(o.igdb):o.t;
     return{id:"g"+i,igdb:o.igdb||null,t:o.t,date:o.date||null,vague:o.vague||null,plat:pl,
       key:fold(o.t),hype:o.hype||0,cov:o.cov||null,was:o.was||null,links:o.links&&o.links.length?o.links:linksFor(o.t,pl),
-      genres:o.genres||null,score:o.score||null,scoreN:o.scoreN||0,scoreKind:o.scoreKind||"stampa",
+      genres:o.genres||null,score:o.score||null,scoreN:o.scoreN||0,scoreU:o.scoreU||0,rk:o.rk||null,scoreKind:o.scoreKind||"stampa",
       aaa:(o.hype||0)>=80};
   });
   BYID={};GAMES.forEach(function(g){if(g.igdb)BYID[g.igdb]=g;});
@@ -1550,14 +1550,25 @@ document.getElementById("badgeseg").addEventListener("click",function(e){
 });
 
 /* ---------------- classifica "I migliori" ---------------- */
+/* Sotto il voto: quante recensioni della stampa e quanti voti dei giocatori. */
+function etichettaVoto(g){
+  var p=[];
+  if(g.scoreN)p.push(g.scoreN+" "+T("REC"));
+  if(g.scoreU)p.push(g.scoreU+" "+T("VOTI"));
+  if(!p.length)return g.scoreKind==="utenti"?T("UTENTI"):T("STAMPA");
+  return p.join(" · ");
+}
 function renderBest(){
   var P=state.best,da=addD(TODAY,-P),body=document.getElementById("bestbody");
   var lista=GAMES.filter(function(g){
     return g.score&&g.date&&g.date<=TODAY&&g.date>da&&visible(g);
-  }).sort(function(a,b){return b.score-a.score||b.scoreN-a.scoreN;});
+  /* rk = voto tirato verso la media in base a quanti voti ha (vedi sync.mjs):
+     un 98 con tre voti non scavalca un 95 con centinaia. I dati vecchi non
+     l'hanno: si ripiega sul voto. */
+  }).sort(function(a,b){return (b.rk||b.score)-(a.rk||a.score)||b.score-a.score;});
   var nome=T(P===7?"ultimi 7 giorni":P===30?"ultimi 30 giorni":"ultimi 12 mesi");
   if(!lista.length){
-    body.innerHTML='<div class="empty">'+T("Nessun titolo con voto della stampa negli {p}",{p:nome})+
+    body.innerHTML='<div class="empty">'+T("Nessun titolo con voto negli {p}",{p:nome})+
       (state.genre?T(" per il genere “{g}”",{g:esc(T(state.genre))}):'')+
       T(". I voti arrivano con il giro notturno su IGDB: finché la fonte è lo snapshot, ne sono presenti pochi.")+'</div>';
     return;
@@ -1573,7 +1584,7 @@ function renderBest(){
       '<span class="rmeta">'+d.getDate()+" "+MESI[d.getMonth()].slice(0,3)+" "+d.getFullYear()+
       ' · '+g.plat.map(function(p){return PLAT[p];}).join(" · ")+'</span>'+
       (gen?'<span class="genres">'+gen+'</span>':'')+'</span>'+
-      '<span class="sbox '+cls+'"><i>'+g.score+'</i><em>'+(g.scoreKind==="utenti"?T("UTENTI"):(g.scoreN?g.scoreN+" "+T("REC"):T("STAMPA")))+'</em></span>'+
+      '<span class="sbox '+cls+'"><i>'+g.score+'</i><em>'+etichettaVoto(g)+'</em></span>'+
       '</a>';
   }).join("")+'</div>';
 }
@@ -1617,7 +1628,7 @@ function renderAllTime(){
       '<span class="rtx"><b>'+esc(g.t)+'</b>'+
       '<span class="rmeta">'+g.year+' · '+esc(g.platName)+'</span>'+
       (gen?'<span class="genres">'+gen+'</span>':'')+'</span>'+
-      '<span class="sbox '+cls+'"><i>'+g.score+'</i><em>'+(g.scoreN?g.scoreN+" "+T("VOTI"):T("STAMPA"))+'</em></span>'+
+      '<span class="sbox '+cls+'"><i>'+g.score+'</i><em>'+etichettaVoto(g)+'</em></span>'+
       '</a>';
   }).join("")+'</div>';
 }

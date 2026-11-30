@@ -1,0 +1,24 @@
+name: Prova classifiche
+on:
+  push:
+    branches: [prova-classifica]
+permissions:
+  contents: read
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Giro completo senza salvare nel repository
+        env:
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+        run: node scripts/sync.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dati-prova
+          path: data.json
+          retention-days: 2
