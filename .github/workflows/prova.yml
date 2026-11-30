@@ -1,4 +1,4 @@
-name: Prova classifiche
+name: Prova kit
 on:
   push:
     branches: [prova-classifica]
@@ -8,24 +8,8 @@ jobs:
   prova:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - name: Giro completo senza salvare nel repository
-        env:
-          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
-          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
-        run: node scripts/sync.mjs
-      - name: Riepilogo
+      - name: Intestazioni CORS delle copertine IGDB
         run: |
-          node -e '
-          const d=require("./data.json");const oggi=d.generated;
-          const add=(s,n)=>new Date(Date.parse(s+"T00:00:00Z")+n*864e5).toISOString().slice(0,10);
-          const et=g=>[g.scoreN?g.scoreN+" rec":"",g.scoreU?g.scoreU+" voti":""].filter(Boolean).join(" + ");
-          console.log("DI SEMPRE");d.allTime.forEach((g,i)=>console.log((i+1)+". "+g.t+" ("+g.year+") "+g.score+"  ["+et(g)+"]"));
-          for(const P of [7,30,365]){const da=add(oggi,-P);
-            const l=d.games.filter(g=>g.score&&!g.rp&&g.date&&g.date<=oggi&&g.date>da).sort((a,b)=>(b.rk||b.score)-(a.rk||a.score));
-            console.log("\nMIGLIORI "+P+" GIORNI: "+l.length+" titoli con voto");
-            l.slice(0,15).forEach((g,i)=>console.log((i+1)+". "+g.t+" ("+g.date+") "+g.score+" rk="+g.rk+"  ["+et(g)+"]"));}
-          '
+          curl -sI -H "Origin: https://playrain.it" https://images.igdb.com/igdb/image/upload/t_cover_big/co8h7k.jpg | sed 's/^/HDR /'
+          echo ---
+          curl -sI -H "Origin: https://playrain.it" https://images.igdb.com/igdb/image/upload/t_cover_big/cocv1v.jpg | sed 's/^/HDR2 /'
