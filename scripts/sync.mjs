@@ -19,6 +19,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { calcolaSegnalati } from "./segnalati.mjs";
 import { calendarioIcs } from "./ics.mjs";
+import { usciteLeggere } from "./uscite.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DATA = path.join(ROOT, "data.json");
@@ -651,6 +652,7 @@ async function main() {
   await writeFile(SEGN, JSON.stringify(calcolaSegnalati(uscita.games, storico, OGGI)));
   await writeFile(CAMBI, JSON.stringify(cambi));
   await writeFile(ICS, calendarioIcs(uscita.games, OGGI));
+  await writeFile(path.join(ROOT, "uscite.json"), JSON.stringify(usciteLeggere(uscita.games, OGGI)));
   console.log(`cambi: ${cambi.uscite.length} uscite oggi, ${cambi.date.length} date cambiate o fissate`);
   console.log(`data.json: ${uscita.games.length} titoli`);
   console.log(`history.json: ${Object.keys(storico).length} serie, ${nuovi} punti nuovi`);

@@ -34,7 +34,7 @@ jobs:
 
       - name: Committa se qualcosa è cambiato
         run: |
-          FILES="data.json history.json segnalati.json cambi.json calendario.ics"
+          FILES="data.json history.json segnalati.json cambi.json calendario.ics uscite.json"
           if [ -z "$(git status --porcelain $FILES)" ]; then
             echo "Nessuna variazione."
             exit 0
