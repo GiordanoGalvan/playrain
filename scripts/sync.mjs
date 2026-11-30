@@ -243,17 +243,60 @@ const GENERE_IT = {
   "Visual Novel": "Visual novel", "Card & Board Game": "Carte e tavolo", "MOBA": "MOBA",
 };
 
-/* Voto della stampa. aggregated_rating è la media delle testate raccolta da IGDB.
-   Sotto le 4 recensioni il dato è rumore: in quel caso si ripiega sul voto utenti,
-   marcandolo, così la pagina può dirlo invece di spacciarlo per voto stampa. */
+/* ---------------------------------------------------------------- voti
+   Un solo metodo per tutte le classifiche (rivisto il 30/11/2026).
+
+   IGDB ha due voti: quello della stampa (aggregated_rating, media delle testate)
+   e quello dei giocatori (rating). La stampa e' piu' affidabile per singolo voto
+   ma IGDB ne raccoglie poche, soprattutto per i giochi recenti; i giocatori
+   votano molto di piu' e i voti continuano ad arrivare. Si usano tutti e due:
+   ogni recensione della stampa vale K_STAMPA voti di giocatori, e il voto
+   mostrato e' la media pesata.
+
+   Per ordinare, il voto viene poi tirato verso la media con un peso fisso
+   (media bayesiana): un 98 con tre voti non scavalca un 95 con migliaia di voti,
+   ma un gioco con molte conferme sale presto. Niente esclusioni per data: un
+   gioco appena uscito entra se i voti lo meritano (era il caso di GTA VI, tenuto
+   fuori dalla vecchia regola dei 4 mesi). */
+const K_STAMPA = 40;
+/* Classifiche dei giochi usciti (settimana/mese/anno): contano solo le novita'.
+   Un port (Elden Ring su Switch 2), una Complete Edition o un bundle portano con
+   se' i voti del gioco originale e finirebbero primi come se fossero nuovi.
+   Restano nel calendario col loro voto, ma con rp = 1 la classifica li salta.
+   game_type IGDB: 1 DLC, 3 bundle, 5 mod, 10 edizione ampliata, 11 port,
+   12 fork, 13 pacchetto, 14 aggiornamento. */
+const TIPI_RIEDIZIONE = new Set([1, 3, 5, 10, 11, 12, 13, 14]);
+function riedizione(g) {
+  const gi = g._gioco || {};
+  if (TIPI_RIEDIZIONE.has(typeof gi.game_type === "object" ? gi.game_type?.id : gi.game_type)) return true;
+  /* Stesso gioco uscito prima altrove: la data qui e' quella di una nuova console. */
+  if (gi.first_release_date && g.date) {
+    const primo = new Date(gi.first_release_date * 1000).toISOString().slice(0, 10);
+    if (iso(addDays(primo, 60)) < g.date) return true;
+  }
+  return false;
+}
+const VOTI_MINIMI = 20;          // peso minimo: 1 recensione oppure 20 giocatori
+const PRIOR_RECENTI = 80;        // prudenza per settimana/mese/anno: pari a 2 recensioni
+const MEDIA_RECENTI = 75;        // media di riferimento per quelle classifiche
+
+function pesiVoto(g) {
+  const nc = g && g.aggregated_rating ? g.aggregated_rating_count || 0 : 0;
+  const nu = g && g.rating ? g.rating_count || 0 : 0;
+  const peso = K_STAMPA * nc + nu;
+  const media = peso ? (K_STAMPA * nc * (g.aggregated_rating || 0) + nu * (g.rating || 0)) / peso : 0;
+  return { nc, nu, peso, media };
+}
+const ordineBayes = (v, prior, mediaRif) => (v.peso * v.media + prior * mediaRif) / (v.peso + prior);
+
 function votoDi(gioco) {
-  if (!gioco) return {};
-  const nStampa = gioco.aggregated_rating_count || 0;
-  if (gioco.aggregated_rating && nStampa >= 4)
-    return { score: Math.round(gioco.aggregated_rating), scoreN: nStampa, scoreKind: "stampa" };
-  if (gioco.rating && (gioco.rating_count || 0) >= 20)
-    return { score: Math.round(gioco.rating), scoreN: gioco.rating_count, scoreKind: "utenti" };
-  return {};
+  const v = pesiVoto(gioco);
+  if (v.peso < VOTI_MINIMI) return {};
+  return {
+    score: Math.round(v.media), scoreN: v.nc, scoreU: v.nu,
+    scoreKind: v.nc && v.nu ? "misto" : v.nc ? "stampa" : "utenti",
+    rk: Math.round(ordineBayes(v, PRIOR_RECENTI, MEDIA_RECENTI) * 100) / 100,
+  };
 }
 
 /* Quanta attesa c'e' attorno a un gioco. IGDB ha dismesso `follows`: oggi quel
@@ -399,6 +442,8 @@ async function main() {
        rating = voto degli utenti IGDB: usato solo come ripiego, e dichiarato come tale. */
     "game.aggregated_rating", "game.aggregated_rating_count",
     "game.rating", "game.rating_count",
+    /* Per riconoscere le riedizioni nelle classifiche dei giochi usciti. */
+    "game.game_type", "game.first_release_date",
   ].join(",");
 
   const righe = await paginato(tok, "release_dates", campi,
@@ -456,6 +501,7 @@ async function main() {
     g.links = linkDi({ name: g.t, websites: g._siti }, g.plat, tipoSito);
     g.genres = (g._gioco?.genres || []).map((x) => GENERE_IT[x.name] || x.name).filter(Boolean);
     Object.assign(g, votoDi(g._gioco));
+    if (g.score && riedizione(g)) g.rp = 1;
     g._pop = pop.get(g.igdb);
   }
   assegnaAttesa(giochi);
@@ -472,46 +518,36 @@ async function main() {
   /* ---------- i 50 di sempre, su qualsiasi console ----------
      Nessun filtro di piattaforma: restringerla alle quattro del sito taglierebbe
      meta' dei classici. game_type = 0 tiene fuori DLC, espansioni, port e
-     riedizioni, che altrimenti occupano la classifica con doppioni dello stesso
-     gioco.
+     riedizioni, che altrimenti occupano la classifica con doppioni.
 
-     Voto complessivo di IGDB (total_rating: stampa + giocatori). Fino a novembre
-     2026 si usava solo la stampa, ma IGDB raccoglie pochissime recensioni per i
-     giochi recenti (Hades II 4, Kingdom Come II 4, Death Stranding 2 6) e non ne
-     aggiunge: nessun titolo nuovo arrivava alla soglia e la lista era ferma da
-     settimane al 2023. I voti dei giocatori invece continuano ad arrivare.
-
-     Candidati: almeno CAND_MIN voti e usciti da almeno USCITO_DA giorni, cosi' un
-     gioco appena uscito non entra sull'onda dell'entusiasmo dei primi giorni.
-     Ordine a media bayesiana: la media del titolo tirata verso quella generale
-     con un peso di PRIOR voti, cosi' chi ha pochi voti fortunati non scavalca i
-     classici con migliaia di voti. Il voto mostrato resta quello vero. Taratura
-     provata il 29/11/2026 su IGDB (ramo prova-classifica). */
-  const CAND_MIN = 100;
-  const PRIOR = 50;
-  const USCITO_DA = 120;
-  const limiteUscita = Math.floor(Date.now() / 1000) - USCITO_DA * 86400;
+     Voto: stampa + giocatori col metodo descritto sopra (pesiVoto). Candidati:
+     gia' usciti e con almeno 100 voti dei giocatori: taglia le schede con voti
+     della stampa attribuiti per errore (un "The Witness" del 1983) e i titoli di
+     nicchia con pochi voti entusiasti. Ordine a media bayesiana con peso PRIOR_SEMPRE
+     verso la media dei candidati. Taratura provata su IGDB il 30/11/2026. */
+  const PRIOR_SEMPRE = 50;
+  const adesso = Math.floor(Date.now() / 1000);
   const candidati = [];
-  for (let offset = 0; offset < 5000; offset += 500) {
+  for (let offset = 0; offset < 8000; offset += 500) {
     const page = await igdb(tok, "games",
-      `fields name,total_rating,total_rating_count,first_release_date,genres.name,platforms.name,cover.image_id,themes;
-       where total_rating_count >= ${CAND_MIN} & total_rating != null & game_type = 0 & version_parent = null
-         & first_release_date != null & first_release_date < ${limiteUscita};
-       sort total_rating desc; limit 500; offset ${offset};`);
+      `fields name,rating,rating_count,aggregated_rating,aggregated_rating_count,first_release_date,genres.name,platforms.name,cover.image_id,themes;
+       where game_type = 0 & version_parent = null & first_release_date != null & first_release_date < ${adesso}
+         & rating_count >= 100;
+       sort id asc; limit 500; offset ${offset};`);
     candidati.push(...page.filter((g) => !escluso(g, temiEsclusi)));
     if (page.length < 500) break;
   }
-  const mediaGen = candidati.reduce((a, g) => a + g.total_rating, 0) / (candidati.length || 1);
-  const bayes = (g) => {
-    const n = g.total_rating_count;
-    return (n * g.total_rating + PRIOR * mediaGen) / (n + PRIOR);
-  };
-  const diSempre = [...candidati].sort((a, b) => bayes(b) - bayes(a)).slice(0, 50);
-  const allTime = diSempre.map((g) => ({
+  const pesati = candidati.map((g) => ({ g, v: pesiVoto(g) })).filter((x) => x.v.peso > 0);
+  const pesoTot = pesati.reduce((a, x) => a + x.v.peso, 0);
+  const mediaGen = pesati.reduce((a, x) => a + x.v.media * x.v.peso, 0) / (pesoTot || 1);
+  for (const x of pesati) x.o = ordineBayes(x.v, PRIOR_SEMPRE, mediaGen);
+  const diSempre = pesati.sort((a, b) => b.o - a.o).slice(0, 50);
+  const allTime = diSempre.map(({ g, v }) => ({
     t: g.name,
     cov: g.cover?.image_id || null,
-    score: Math.round(g.total_rating),
-    scoreN: g.total_rating_count,
+    score: Math.round(v.media),
+    scoreN: v.nc,
+    scoreU: v.nu,
     /* IGDB scrive "PC (Microsoft Windows)", "Super Nintendo Entertainment System
        (SNES)" e simili: la parte fra parentesi e' una precisazione che in una riga
        di classifica occupa spazio senza aggiungere niente. */
@@ -563,13 +599,13 @@ async function main() {
     generated: OGGI,
     source: "IGDB",
     allTime,
-    allTimeSource: "IGDB, voto complessivo (stampa + giocatori), minimo 100 voti, uscito da almeno 4 mesi, ordine a media bayesiana",
+    allTimeSource: "IGDB, stampa (1 recensione = 40 voti) + giocatori, ordine a media bayesiana",
     games: giochi.map((g) => {
       const o = { igdb: g.igdb, t: g.t, plat: g.plat, hype: g.hype, links: g.links };
       if (g.cov) o.cov = g.cov;
       if (g.date) o.date = g.date; else o.vague = g.vague;
       if (g.genres?.length) o.genres = g.genres;
-      if (g.score) { o.score = g.score; o.scoreN = g.scoreN; o.scoreKind = g.scoreKind; }
+      if (g.score) { o.score = g.score; o.scoreN = g.scoreN; o.scoreU = g.scoreU; o.scoreKind = g.scoreKind; o.rk = g.rk; if (g.rp) o.rp = 1; }
       return o;
     }),
   };
