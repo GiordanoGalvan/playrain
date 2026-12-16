@@ -552,6 +552,17 @@ URL:https://playrain.it/#d=2027-02-09
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
+UID:igdb-411819@playrain
+DTSTAMP:20261216T000000Z
+DTSTART;VALUE=DATE:20270209
+DTEND;VALUE=DATE:20270210
+SUMMARY:Rideshare "Stimulator" — PC\, PS5\, Xbox
+DESCRIPTION:Uscita su PC\, PS5\, Xbox. Dati IGDB.com. https://playrain.it/#
+ d=2027-02-09
+URL:https://playrain.it/#d=2027-02-09
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
 UID:igdb-314389@playrain
 DTSTAMP:20261216T000000Z
 DTSTART;VALUE=DATE:20270211
@@ -770,17 +781,6 @@ URL:https://playrain.it/#d=2027-03-04
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
-UID:igdb-414957@playrain
-DTSTAMP:20261216T000000Z
-DTSTART;VALUE=DATE:20270304
-DTEND;VALUE=DATE:20270305
-SUMMARY:Acornia: Mirror Worlds — PC\, Switch 2\, PS5\, Xbox
-DESCRIPTION:Uscita su PC\, Switch 2\, PS5\, Xbox. Dati IGDB.com. https://pl
- ayrain.it/#d=2027-03-04
-URL:https://playrain.it/#d=2027-03-04
-TRANSP:TRANSPARENT
-END:VEVENT
-BEGIN:VEVENT
 UID:igdb-266712@playrain
 DTSTAMP:20261216T000000Z
 DTSTART;VALUE=DATE:20270304
@@ -788,6 +788,17 @@ DTEND;VALUE=DATE:20270305
 SUMMARY:Shin-chan: Shiro and the Coal Town — Switch 2
 DESCRIPTION:Uscita su Switch 2. Dati IGDB.com. https://playrain.it/#d=2027-
  03-04
+URL:https://playrain.it/#d=2027-03-04
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:igdb-414957@playrain
+DTSTAMP:20261216T000000Z
+DTSTART;VALUE=DATE:20270304
+DTEND;VALUE=DATE:20270305
+SUMMARY:Acornia: Mirror Worlds — PC\, Switch 2\, PS5\, Xbox
+DESCRIPTION:Uscita su PC\, Switch 2\, PS5\, Xbox. Dati IGDB.com. https://pl
+ ayrain.it/#d=2027-03-04
 URL:https://playrain.it/#d=2027-03-04
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -855,6 +866,17 @@ SUMMARY:Grave Seasons — PC\, PS5\, Xbox
 DESCRIPTION:Uscita su PC\, PS5\, Xbox. Dati IGDB.com. https://playrain.it/#
  d=2027-03-09
 URL:https://playrain.it/#d=2027-03-09
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:igdb-230366@playrain
+DTSTAMP:20261216T000000Z
+DTSTART;VALUE=DATE:20270310
+DTEND;VALUE=DATE:20270311
+SUMMARY:Into the Dead: Our Darkest Days — PC\, Switch 2\, PS5\, Xbox
+DESCRIPTION:Uscita su PC\, Switch 2\, PS5\, Xbox. Dati IGDB.com. https://pl
+ ayrain.it/#d=2027-03-10
+URL:https://playrain.it/#d=2027-03-10
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
@@ -961,16 +983,6 @@ SUMMARY:Resident Evil Requiem: Echoes of Spencer — PC\, Switch 2\, PS5\,
 DESCRIPTION:Uscita su PC\, Switch 2\, PS5\, Xbox. Dati IGDB.com. https://pl
  ayrain.it/#d=2027-03-19
 URL:https://playrain.it/#d=2027-03-19
-TRANSP:TRANSPARENT
-END:VEVENT
-BEGIN:VEVENT
-UID:igdb-394666@playrain
-DTSTAMP:20261216T000000Z
-DTSTART;VALUE=DATE:20270325
-DTEND;VALUE=DATE:20270326
-SUMMARY:ReVamp — PC
-DESCRIPTION:Uscita su PC. Dati IGDB.com. https://playrain.it/#d=2027-03-25
-URL:https://playrain.it/#d=2027-03-25
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
@@ -1101,6 +1113,17 @@ SUMMARY:Lords of the Fallen II — PC\, Switch 2\, PS5\, Xbox
 DESCRIPTION:Uscita su PC\, Switch 2\, PS5\, Xbox. Dati IGDB.com. https://pl
  ayrain.it/#d=2027-04-29
 URL:https://playrain.it/#d=2027-04-29
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:igdb-327111@playrain
+DTSTAMP:20261216T000000Z
+DTSTART;VALUE=DATE:20270518
+DTEND;VALUE=DATE:20270519
+SUMMARY:Nightmare Circus — PC\, Xbox
+DESCRIPTION:Uscita su PC\, Xbox. Dati IGDB.com. https://playrain.it/#d=2027
+ -05-18
+URL:https://playrain.it/#d=2027-05-18
 TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
